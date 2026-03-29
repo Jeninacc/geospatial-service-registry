@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Geospatial API - User Management</title>
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              colors: {
+                "tertiary": "#605c78",
+                "surface-container-high": "#e1e9ee",
+                "secondary-dim": "#465468",
+                "tertiary-container": "#e3dbfd",
+                "secondary-fixed": "#d5e3fc",
+                "tertiary-fixed": "#e3dbfd",
+                "secondary-container": "#d5e3fc",
+                "on-background": "#2a3439",
+                "inverse-primary": "#dae2fd",
+                "primary-container": "#dae2fd",
+                "inverse-surface": "#0b0f10",
+                "on-error-container": "#752121",
+                "on-primary": "#f7f7ff",
+                "secondary-fixed-dim": "#c7d5ed",
+                "outline": "#717c82",
+                "on-primary-fixed": "#373f54",
+                "on-surface-variant": "#566166",
+                "error": "#9f403d",
+                "on-surface": "#2a3439",
+                "surface-container-lowest": "#ffffff",
+                "surface": "#f7f9fb",
+                "on-error": "#fff7f6",
+                "surface-bright": "#f7f9fb",
+                "surface-container-highest": "#d9e4ea",
+                "on-tertiary-fixed": "#3e3a54",
+                "primary": "#565e74",
+                "on-secondary-fixed-variant": "#4e5c71",
+                "error-dim": "#4e0309",
+                "error-container": "#fe8983",
+                "surface-variant": "#d9e4ea",
+                "surface-tint": "#565e74",
+                "tertiary-fixed-dim": "#d4cdee",
+                "on-secondary-container": "#455367",
+                "primary-fixed-dim": "#ccd4ee",
+                "tertiary-dim": "#54506b",
+                "outline-variant": "#a9b4b9",
+                "on-tertiary": "#fcf7ff",
+                "surface-container": "#e8eff3",
+                "on-secondary": "#f8f8ff",
+                "inverse-on-surface": "#9a9d9f",
+                "primary-fixed": "#dae2fd",
+                "on-tertiary-container": "#514d68",
+                "on-secondary-fixed": "#324053",
+                "secondary": "#526074",
+                "surface-dim": "#cfdce3",
+                "on-primary-container": "#4a5167",
+                "on-primary-fixed-variant": "#535b71",
+                "surface-container-low": "#f0f4f7",
+                "primary-dim": "#4a5268",
+                "background": "#f7f9fb",
+                "on-tertiary-fixed-variant": "#5b5672"
+              },
+              fontFamily: {
+                "headline": ["Inter", "sans-serif"],
+                "body": ["Inter", "sans-serif"],
+                "label": ["Inter", "sans-serif"]
+              },
+              borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+            },
+          },
+        }
+    </script>
+    <style>
+        body {
+          font-family: 'Inter', sans-serif;
+          background-color: #f7f9fb;
+          color: #2a3439;
+        }
+
+        .material-symbols-outlined {
+          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        .atmospheric-shadow {
+          box-shadow: 0 10px 30px -5px rgba(42, 52, 57, 0.08);
+        }
+
+        .primary-gradient {
+          background: linear-gradient(135deg, #565e74 0%, #4a5268 100%);
+        }
+
+        .toast-notify {
+            animation: slideIn 0.2s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(1rem); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast-notify.fade-out {
+            animation: fadeOut 0.3s ease-in forwards;
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-0.5rem); visibility: hidden; }
+        }
+
+        .spinner {
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 2px solid white;
+            width: 16px;
+            height: 16px;
+            animation: spin 0.6s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        button:disabled { opacity: 0.7; cursor: not-allowed; }
+        input:focus { outline: none; ring: 2px solid #565e74; }
+        .user-row-clickable {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .user-row-clickable:hover {
+            background-color: #e8eff3;
+            transform: translateX(2px);
+        }
+        .active-edit-card {
+            border-left: 4px solid #565e74;
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex items-center justify-center p-6 md:p-12 bg-surface">
+<div class="max-w-6xl w-full grid grid-cols-1 md:grid-cols-2 gap-8">
+    <!-- Column 1: Forms -->
+    <div class="space-y-8 flex flex-col">
+        <!-- Dynamic Card -->
+        <section id="userFormCard" class="bg-surface-container-lowest rounded-xl atmospheric-shadow p-6 border border-outline-variant/10 transition-all duration-200">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold text-on-surface flex items-center gap-2">
+                    <span id="formIcon" class="material-symbols-outlined text-primary">person_add</span>
+                    <span id="formTitle">Add User</span>
+                </h3>
+                <button id="cancelEditBtn" type="button" class="text-on-surface-variant hover:bg-surface-container-highest p-2 rounded-full transition-colors hidden">
+                    <span class="material-symbols-outlined text-sm">close</span>
+                </button>
+            </div>
+            <form id="userForm" class="space-y-5">
+                <input type="hidden" id="editUserId" value="" />
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">User Name</label>
+                    <input id="userName" name="name" class="w-full bg-surface-container-low border-none rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" placeholder="e.g. Logistics Node 01" type="text" required />
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Latitude</label>
+                        <input id="userLat" name="lat" class="w-full bg-surface-container-low border-none rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" placeholder="34.0522" type="number" step="any" required />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Longitude</label>
+                        <input id="userLng" name="lng" class="w-full bg-surface-container-low border-none rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" placeholder="-118.2437" type="number" step="any" required />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">Service Radius (KM)</label>
+                    <div class="relative">
+                        <input id="radiusRange" type="range" min="1" max="500" value="25" class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" />
+                        <div class="flex justify-between mt-2 text-[10px] font-mono text-outline">
+                            <span>1km</span>
+                            <span id="radiusValueDisplay" class="font-bold text-primary">25km</span>
+                            <span>500km</span>
+                        </div>
+                        <input id="serviceRadius" type="hidden" value="25" />
+                    </div>
+                </div>
+                <button type="submit" id="formSubmitBtn" class="w-full mt-4 py-3 primary-gradient text-white rounded-lg font-bold shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all active:translate-y-0.5 flex items-center justify-center gap-2">
+                    <span id="submitIcon" class="material-symbols-outlined text-sm">add_circle</span>
+                    <span id="submitText">Submit</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Search Card -->
+        <section class="bg-surface-container-lowest rounded-xl atmospheric-shadow p-6 border border-outline-variant/10">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-on-surface flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">distance</span> Search User
+                </h3>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Search Latitude</label>
+                        <input id="searchLat" class="w-full bg-surface-container-low border-none rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" placeholder="34.05" type="number" step="any" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Search Longitude</label>
+                        <input id="searchLng" class="w-full bg-surface-container-low border-none rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" placeholder="-118.24" type="number" step="any" />
+                    </div>
+                </div>
+                <button id="searchBtn" class="w-full py-2 bg-primary text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-primary-dim transition-colors">
+                    <span class="material-symbols-outlined text-sm">search</span> Search
+                </button>
+            </div>
+            <div class="mt-8">
+                <h4 class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-4">Results</h4>
+                <div id="searchResultsList" class="space-y-2 max-h-64 overflow-y-auto">
+                    <div class="text-center text-sm text-on-surface-variant py-4">Click search to find nearby providers</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Column 2: User List -->
+    <div class="flex flex-col h-full">
+        <section class="bg-surface-container-lowest rounded-xl atmospheric-shadow border border-outline-variant/10 overflow-hidden flex-1">
+            <div class="p-6 bg-surface-container-low/50 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-on-surface flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">list_alt</span> List User
+                </h3>
+                <button id="refreshListBtn" class="text-primary hover:bg-surface-container-highest p-2 rounded-full transition-colors">
+                    <span class="material-symbols-outlined text-sm">refresh</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                    <tr class="bg-surface-container-low/30 border-b border-outline-variant/5">
+                        <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-wider">Name</th>
+                        <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-wider">Coordinates</th>
+                        <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-wider">Service Radius</th>
+                        <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-wider">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="userTableBody" class="divide-y divide-outline-variant/5">
+                    <tr><td colspan="4" class="text-center py-8 text-on-surface-variant">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+<script>
+    const API_BASE_URL = '/users';
+    let lastSearchParams = { lat: null, lng: null };
+    let currentEditMode = false;
+
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'bg-green-600' : (type === 'error' ? 'bg-red-600' : 'bg-primary');
+        const icon = type === 'success' ? 'check_circle' : (type === 'error' ? 'error' : 'info');
+        toast.className = `toast-notify ${bgColor} text-white rounded-lg shadow-lg py-3 px-5 flex items-center gap-3 text-sm font-medium min-w-[220px]`;
+        toast.innerHTML = `<span class="material-symbols-outlined text-lg">${icon}</span><span class="flex-1">${message}</span><button class="toast-close opacity-70 hover:opacity-100">&times;</button>`;
+        container.appendChild(toast);
+        const closeBtn = toast.querySelector('.toast-close');
+        const timeout = setTimeout(() => removeToast(toast), 4000);
+        closeBtn.addEventListener('click', () => removeToast(toast));
+        function removeToast(toastEl) { clearTimeout(timeout); toastEl.classList.add('fade-out'); setTimeout(() => { if(toastEl.parentNode) toastEl.remove(); }, 300); }
+    }
+
+    async function fetchAllUsers() {
+        try {
+            const response = await fetch(API_BASE_URL);
+            if (!response.ok) throw new Error('Failed to fetch users');
+            return await response.json();
+        } catch (error) {
+            console.error('Fetch error:', error);
+            showToast('Failed to load users: ' + error.message, 'error');
+            return [];
+        }
+    }
+
+    async function createUser(userData) {
+        try {
+            const response = await fetch(API_BASE_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userData)
+            });
+            if (!response.ok) {
+                const err = await response.text();
+                throw new Error(err || 'Creation failed');
+            }
+            return await response.json();
+        } catch (error) {
+            showToast(`Create failed: ${error.message}`, 'error');
+            return null;
+        }
+    }
+
+    async function updateUser(userId, userData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/${userId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userData)
+            });
+            if (!response.ok) {
+                const err = await response.text();
+                throw new Error(err || 'Update failed');
+            }
+            return await response.json();
+        } catch (error) {
+            showToast(`Update failed: ${error.message}`, 'error');
+            return null;
+        }
+    }
+
+    async function deleteUser(userId, userName) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/${userId}`, { method: 'DELETE' });
+            if (!response.ok) throw new Error('Delete failed');
+            showToast(`User "${userName}" deleted`, 'success');
+            return true;
+        } catch (error) {
+            showToast(`Delete failed: ${error.message}`, 'error');
+            return false;
+        }
+    }
+
+    async function searchUsers(lat, lng) {
+        try {
+            const response = await fetch(`/users/search?lat=${lat}&lng=${lng}`);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Search failed');
+            return data;
+        } catch (error) {
+            console.error('Search error:', error);
+            showToast(error.message, 'error');
+            return [];
+        }
+    }
+
+    function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+    function deg2rad(deg) { return deg * (Math.PI/180); }
+
+    function renderUserTable(users) {
+        const tbody = document.getElementById('userTableBody');
+        if (!tbody) return;
+        if (!users || users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-on-surface-variant">No users found. Add your first user!</td></tr>';
+            return;
+        }
+        tbody.innerHTML = users.map(user => {
+            const latVal = user.latitude ?? user.lat ?? 0;
+            const lngVal = user.longitude ?? user.lng ?? 0;
+            const radius = user.serviceRadius ?? user.radius ?? 0;
+            const coordsText = `${typeof latVal === 'number' ? latVal.toFixed(4) : latVal}°, ${typeof lngVal === 'number' ? lngVal.toFixed(4) : lngVal}°`;
+            const radiusText = `${radius} km`;
+            const initial = (user.name && user.name.charAt(0)) || 'U';
+            const bgClass = 'bg-primary-container';
+            return `
+                <tr class="user-row-clickable group transition-colors" data-user-id="${user.id}" data-user='${JSON.stringify(user).replace(/'/g, "&apos;")}'>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded ${bgClass} flex items-center justify-center text-primary font-bold text-xs">${escapeHtml(initial.toUpperCase())}</div>
+                            <span class="text-sm font-semibold text-on-surface">${escapeHtml(user.name)}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 font-mono text-xs text-on-surface-variant">${escapeHtml(coordsText)}</td>
+                    <td class="px-6 py-4"><span class="text-xs font-mono bg-surface-container-highest px-2 py-1 rounded">${escapeHtml(radiusText)}</span></td>
+                    <td class="px-6 py-4">
+                        <button class="delete-user-btn text-error hover:bg-error-container/30 p-1 rounded-full transition-colors" data-id="${user.id}" data-name="${escapeHtml(user.name)}">
+                            <span class="material-symbols-outlined text-sm">delete</span>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        document.querySelectorAll('.user-row-clickable').forEach(row => {
+            row.addEventListener('click', (e) => {
+                if(e.target.closest('.delete-user-btn')) return;
+                const userAttr = row.getAttribute('data-user');
+                if(userAttr) {
+                    try {
+                        const user = JSON.parse(userAttr);
+                        openEditMode(user);
+                    } catch(err) { console.error(err); }
+                }
+            });
+        });
+
+        document.querySelectorAll('.delete-user-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const userId = btn.getAttribute('data-id');
+                const userName = btn.getAttribute('data-name');
+                if(confirm(`Delete user "${userName}"? This cannot be undone.`)) {
+                    const success = await deleteUser(userId, userName);
+                    if(success) {
+                        window.location.reload();
+                    }
+                }
+            });
+        });
+    }
+
+    function openEditMode(user) {
+        currentEditMode = true;
+        document.getElementById('editUserId').value = user.id;
+        document.getElementById('userName').value = user.name || '';
+        const latVal = user.latitude ?? user.lat ?? '';
+        const lngVal = user.longitude ?? user.lng ?? '';
+        document.getElementById('userLat').value = latVal;
+        document.getElementById('userLng').value = lngVal;
+        const radiusVal = user.serviceRadius ?? user.radius ?? 25;
+        document.getElementById('serviceRadius').value = radiusVal;
+        document.getElementById('radiusRange').value = radiusVal;
+        document.getElementById('radiusValueDisplay').innerText = radiusVal + 'km';
+
+        document.getElementById('formTitle').innerText = 'Update User';
+        document.getElementById('submitText').innerText = 'Update';
+        document.getElementById('submitIcon').innerText = 'edit';
+        document.getElementById('formIcon').innerText = 'edit';
+        const cancelBtn = document.getElementById('cancelEditBtn');
+        if(cancelBtn) cancelBtn.classList.remove('hidden');
+        const card = document.getElementById('userFormCard');
+        if(card) card.classList.add('active-edit-card');
+        card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetToAddMode() {
+        currentEditMode = false;
+        document.getElementById('editUserId').value = '';
+        document.getElementById('userForm').reset();
+        document.getElementById('serviceRadius').value = '25';
+        document.getElementById('radiusRange').value = '25';
+        document.getElementById('radiusValueDisplay').innerText = '25km';
+
+        document.getElementById('formTitle').innerText = 'Add User';
+        document.getElementById('submitText').innerText = 'Submit';
+        document.getElementById('submitIcon').innerText = 'add_circle';
+        document.getElementById('formIcon').innerText = 'person_add';
+        const cancelBtn = document.getElementById('cancelEditBtn');
+        if(cancelBtn) cancelBtn.classList.add('hidden');
+        const card = document.getElementById('userFormCard');
+        if(card) card.classList.remove('active-edit-card');
+    }
+
+    document.getElementById('userForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('userName')?.value.trim();
+        const lat = parseFloat(document.getElementById('userLat')?.value);
+        const lng = parseFloat(document.getElementById('userLng')?.value);
+        const radius = parseFloat(document.getElementById('serviceRadius')?.value);
+
+        if (!name) { showToast('Please enter user name', 'error'); return; }
+        if (isNaN(lat) || isNaN(lng)) { showToast('Valid lat/lng required', 'error'); return; }
+        if (isNaN(radius) || radius < 1) { showToast('Radius must be at least 1km', 'error'); return; }
+
+        const submitBtn = document.getElementById('formSubmitBtn');
+        const originalText = submitBtn?.innerHTML;
+        if(submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<div class="spinner border-white/40 border-t-white"></div> Processing...';
+        }
+
+        const payload = { name, lat, lng, serviceRadius: radius };
+        let success = false;
+
+        if (currentEditMode) {
+            const userId = document.getElementById('editUserId')?.value;
+            if(userId) {
+                const updated = await updateUser(userId, payload);
+                if (updated) success = true;
+            }
+        } else {
+            const newUser = await createUser(payload);
+            if (newUser) success = true;
+        }
+
+        if (success) {
+            showToast(currentEditMode ? 'User updated successfully!' : 'User created successfully!', 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 500);
+        } else {
+            if(submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+    });
+
+    document.getElementById('cancelEditBtn')?.addEventListener('click', () => {
+        resetToAddMode();
+        showToast('Edit cancelled', 'info');
+    });
+
+    async function loadAndRenderUsers() {
+        const users = await fetchAllUsers();
+        renderUserTable(users);
+        return users;
+    }
+
+    async function performSearch(lat, lng) {
+        const resultsContainer = document.getElementById('searchResultsList');
+        if (!resultsContainer) return;
+        if (isNaN(lat) || isNaN(lng)) {
+            resultsContainer.innerHTML = '<div class="text-center text-sm text-on-surface-variant py-4">Enter valid coordinates</div>';
+            return;
+        }
+        resultsContainer.innerHTML = '<div class="text-center text-sm py-4 flex justify-center gap-2"><div class="spinner border-primary/30 border-t-primary"></div> Searching...</div>';
+        const results = await searchUsers(lat, lng);
+        if (!results || results.length === 0) {
+            resultsContainer.innerHTML = '<div class="text-center text-sm text-on-surface-variant py-4">No providers found near this location.</div>';
+            return;
+        }
+        resultsContainer.innerHTML = results.map((user, idx) => {
+            const userLat = user.latitude ?? user.lat;
+            const userLng = user.longitude ?? user.lng;
+            let distanceKm = '?';
+            if (userLat && userLng && lat && lng) {
+                const d = getDistanceFromLatLonInKm(lat, lng, userLat, userLng);
+                distanceKm = d.toFixed(2) + ' km';
+            } else distanceKm = 'nearby';
+            const isClosest = idx === 0;
+            const dotColor = isClosest ? 'bg-primary' : 'bg-outline-variant';
+            return `<div class="flex items-center justify-between p-3 bg-surface-container-low rounded-lg hover:translate-x-1 transition-transform cursor-pointer" data-user-id="${user.id}">
+                        <div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full ${dotColor}"></div><span class="text-sm font-medium text-on-surface">${escapeHtml(user.name)}</span></div>
+                        <span class="text-[10px] font-mono ${isClosest ? 'text-primary font-bold' : 'text-on-surface-variant'}">${distanceKm} away</span>
+                    </div>`;
+        }).join('');
+
+        document.querySelectorAll('#searchResultsList div[data-user-id]').forEach(el => {
+            el.addEventListener('click', async (e) => {
+                const uid = el.getAttribute('data-user-id');
+                const users = await fetchAllUsers();
+                const target = users.find(u => u.id == uid);
+                if(target) openEditMode(target);
+            });
+        });
+    }
+
+    document.getElementById('searchBtn')?.addEventListener('click', async () => {
+        const lat = parseFloat(document.getElementById('searchLat')?.value);
+        const lng = parseFloat(document.getElementById('searchLng')?.value);
+        if (isNaN(lat) || isNaN(lng)) { showToast('Enter both latitude and longitude', 'error'); return; }
+        lastSearchParams = { lat, lng };
+        await performSearch(lat, lng);
+    });
+
+    document.getElementById('refreshListBtn')?.addEventListener('click', async () => {
+        window.location.reload();
+    });
+
+    const rangeSlider = document.getElementById('radiusRange');
+    const radiusHidden = document.getElementById('serviceRadius');
+    const radiusDisplay = document.getElementById('radiusValueDisplay');
+    if(rangeSlider && radiusHidden && radiusDisplay) {
+        rangeSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            radiusHidden.value = val;
+            radiusDisplay.innerText = val + 'km';
+        });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        await loadAndRenderUsers();
+        const searchLat = document.getElementById('searchLat');
+        const searchLng = document.getElementById('searchLng');
+        if(searchLat) searchLat.value = '';
+        if(searchLng) searchLng.value = '';
+        resetToAddMode();
+    });
+</script>
+</body>
+</html>
